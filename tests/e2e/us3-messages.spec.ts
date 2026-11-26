@@ -140,6 +140,31 @@ test('Cancel send with confirm moves the card to This week, marked Cancelled', a
   )
 })
 
+test('Send now: May gets it at once, without waiting for the next dispatcher run (FR-002)', async ({
+  page,
+}) => {
+  // Free all day, so availability (FR-003) doesn't hold it whatever the real time in Tokyo is.
+  await sql(`update profiles set waking_start = '00:00', waking_end = '23:59' where id = $1`, [
+    may.id,
+  ])
+  await signIn(page, zin)
+  await composer(page)
+  await page.getByLabel('Message', { exact: true }).fill('Well done today!')
+  await tile(page, /^Now/).check()
+  await page.getByRole('button', { name: 'Send now' }).click()
+  await expect(page).toHaveURL(new RegExp(`/a/alerts\\?student=${may.id}`))
+
+  await expect
+    .poll(async () => {
+      const rows = await sql<{ delivered_at: string | null }>(
+        `select delivered_at from notifications where user_id = $1 and source_type = 'message'`,
+        [may.id],
+      )
+      return rows.filter((row) => row.delivered_at !== null).length
+    })
+    .toBe(1)
+})
+
 test('read status: after delivery and May reading it, the card shows Read', async ({ page }) => {
   const messageId = await seedMessage({
     adminId: zin.id,

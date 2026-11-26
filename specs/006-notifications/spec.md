@@ -129,7 +129,7 @@ Under Me, the student sets quiet hours and manages "My reminders": their own per
 
 ### Functional Requirements
 - **FR-001**: Channels: phone/browser notifications (per device the user turned on), the in-app inbox (always), and email for the weekly summary only.
-- **FR-002**: Due rules and messages MUST be found and delivered at least every 5 minutes.
+- **FR-002**: Due rules and messages MUST be found and delivered at least every 5 minutes. A message sent with "Now" MUST be delivered at once, without waiting for the next run (subject to FR-003).
 - **FR-003**: Before delivering to a student, availability (005) MUST be checked; while the student is on shift, asleep, outside waking hours or in quiet hours, delivery waits until their next free moment, except for messages marked urgent. Items for the Admin wait for the Admin's own waking and quiet hours, not the student's (constitution: every recipient).
 - **FR-004**: Each occurrence (rule or message, recipient, occurrence time) MUST be delivered at most once, also when delivery is retried.
 - **FR-005**: Message text supports `{name}`, `{lesson}`, `{course}`, `{due}`, filled in the recipient's language and time zone; a linked lesson opens on tap.
@@ -175,7 +175,7 @@ Under Me, the student sets quiet hours and manages "My reminders": their own per
 - **SC-005**: Every notification is in the recipient's inbox, including on devices where notifications are off.
 
 ## Assumptions
-- Delivery uses the project's existing web push and email services; due items are checked every 5 minutes, so a notification can be up to 5 minutes late.
+- Delivery uses the project's existing web push and email services; due items are checked every 5 minutes, so a notification can be up to 5 minutes late. A message sent "Now" is the exception: it is delivered at once.
 - Phone notifications on iPhone need iOS 16.4 or later with the app added to the Home Screen; other browsers need permission per device.
 - Showing a notification and opening its link from the phone is set up here; what a tapped notification does offline is 008's.
 - The inbox keeps items for 90 days.

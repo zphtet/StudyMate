@@ -105,6 +105,7 @@ input = {
 - Guard `requireRole('admin')` + `requireAdminOf` for each student.
 - `fixed` in the past → `message_time_past`.
 - Recipient `deliver_at`: `now`, `at`, or that student's `next_free_at(now)` (R11).
+- `now`: after the response (`after()`), runs `dispatch(now, …, { userIds: studentIds })`, so it goes out at once instead of at the next 5-minute run (FR-002). Still subject to availability (FR-003); the cron run picks up anything this misses.
 - Update: only recipients not handed over yet (`delivered_at` null); a message fully handed over → `message_already_sent`. The dispatcher hands recipients over up to 10 minutes before their `deliver_at` (research R2 step 2), so editing closes then.
 
 ### `cancelMessage({ id })`
