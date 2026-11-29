@@ -389,7 +389,8 @@ export const toResource = (r: ResourceRow): Resource => ({
   id: r.id,
   kind: r.kind as ResourceKind,
   name: r.name,
-  url: r.kind === 'link' ? r.url! : lessonFileUrl(r.id, r.name),
+  // lesson_resources_target_check: links and videos have a url, every other kind a stored file.
+  url: r.url ?? lessonFileUrl(r.id, r.name),
   sizeBytes: r.sizeBytes === null ? null : Number(r.sizeBytes),
 })
 
@@ -448,7 +449,7 @@ export async function getAdminLesson(adminId: string, lessonId: string): Promise
 
 // ── Resources ───────────────────────────────────────────────────────────────────────────────
 
-/** Records a file the browser already uploaded (research.md R3), or a link. */
+/** Records a file the browser already uploaded (research.md R3), a link or a video. */
 export async function addLessonResource(
   adminId: string,
   lessonId: string,
@@ -459,13 +460,13 @@ export async function addLessonResource(
     select: { id: true, courseId: true },
   })
   if (!lesson) fail('lesson_not_found')
-  if (input.kind !== 'link' && !isStoragePathFor(input.storagePath, lesson.courseId, lessonId)) {
+  if ('storagePath' in input && !isStoragePathFor(input.storagePath, lesson.courseId, lessonId)) {
     fail('invalid_input')
   }
   const row = await prisma.lessonResource.create({
     data:
-      input.kind === 'link'
-        ? { lessonId, kind: 'link', name: input.name, url: input.url }
+      'url' in input
+        ? { lessonId, kind: input.kind, name: input.name, url: input.url }
         : {
             lessonId,
             kind: input.kind,

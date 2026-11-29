@@ -130,6 +130,29 @@ describe('resourceSchema', () => {
       resourceSchema.safeParse({ kind: 'link', name: 'Bad', url: 'javascript:alert(1)' }).success,
     ).toBe(false)
   })
+  test.each([
+    'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    'https://youtu.be/dQw4w9WgXcQ?t=90',
+    'https://www.youtube.com/shorts/dQw4w9WgXcQ',
+  ])('a video accepts the YouTube link %s', (url) => {
+    expect(resourceSchema.safeParse({ kind: 'video', name: 'Particles', url }).success).toBe(true)
+  })
+  test('a video must be a YouTube link over https', () => {
+    const notYouTube = resourceSchema.safeParse({
+      kind: 'video',
+      name: 'Clip',
+      url: 'https://vimeo.com/76979871',
+    })
+    expect(notYouTube.success).toBe(false)
+    expect(notYouTube.error?.issues[0]?.message).toBe('videoUrlUnsupported')
+    expect(
+      resourceSchema.safeParse({
+        kind: 'video',
+        name: 'Clip',
+        url: 'http://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      }).success,
+    ).toBe(false)
+  })
   test('a stored file needs a storage path and a size within the limit', () => {
     expect(
       resourceSchema.safeParse({

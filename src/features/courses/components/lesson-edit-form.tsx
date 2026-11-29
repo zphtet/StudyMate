@@ -309,7 +309,7 @@ export function LessonEditForm({ lessonId }: { lessonId: string }) {
       <AttachmentList
         courseId={lesson.courseId}
         lessonId={lessonId}
-        resources={lesson.resources.filter((r) => r.kind === 'file' || r.kind === 'link')}
+        resources={lesson.resources.filter((r) => r.kind !== 'image' && r.kind !== 'audio')}
       />
 
       <Field

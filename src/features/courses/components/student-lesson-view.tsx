@@ -3,6 +3,8 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { ChevronLeft, Clock, ClipboardList, ExternalLink, FileText, Lock } from 'lucide-react'
 import { useOnline } from '@/components/shared/use-online'
+import { parseYouTube } from '@/components/shared/youtube'
+import { YouTubeEmbed } from '@/components/shared/youtube-embed'
 import { useKeptMedia } from '@/lib/offline/keep-course'
 import { useFormatter, useTranslations } from 'next-intl'
 import Link from 'next/link'
@@ -14,7 +16,7 @@ import type { LockInfo, Resource, StudentLesson } from '../types'
 import { useCalendarDate } from '@/components/shared/use-calendar-date'
 
 // Student lesson screen (screen 10-Lesson, partial per contracts/ui-routes.md; US4 scenario 3):
-// "{course} · Lesson n of m", title, minutes, the shared Markdown body, attachments and the
+// "{course} · Lesson n of m", title, minutes, videos (scenario 4), the shared Markdown body, attachments and the
 // assignment prompt. Spec 004 wraps the body in its tabs (`wrapBody`, from LessonWorkScreen) and shows
 // the assignment on its own tab instead (`showAssignment`).
 
@@ -79,6 +81,8 @@ function LessonBody({
   const t = useTranslations('lessonView')
   return (
     <div className="flex flex-col gap-6">
+      {lesson.videos.length > 0 && <LessonVideos videos={lesson.videos} />}
+
       <article>
         <Markdown source={lesson.contentMd} />
       </article>
@@ -104,6 +108,44 @@ function LessonBody({
           </div>
         </section>
       )}
+    </div>
+  )
+}
+
+/** Video attachments play above the text, each captioned with its title (spec 002 US4 scenario 4). */
+function LessonVideos({ videos }: { videos: Resource[] }) {
+  // Offline, YouTubeEmbed shows a link with the title instead, so the caption would repeat it.
+  const isOnline = useOnline()
+  return (
+    <div className="flex flex-col gap-5">
+      {videos.map((resource) => {
+        // The schema only accepts YouTube links; a link that no longer parses stays openable.
+        const video = parseYouTube(resource.url)
+        return (
+          <figure key={resource.id} className="flex flex-col gap-2">
+            {video ? (
+              <YouTubeEmbed
+                video={video}
+                href={resource.url}
+                title={resource.name}
+                linkText={resource.name}
+                className="my-0"
+              />
+            ) : (
+              <a
+                href={resource.url}
+                target="_blank"
+                rel="noopener noreferrer nofollow"
+                className="flex min-h-11 items-center gap-2 font-medium text-primary underline-offset-4 hover:underline"
+              >
+                <ExternalLink className="size-5 shrink-0" aria-hidden />
+                {resource.name}
+              </a>
+            )}
+            {video && isOnline && <figcaption className="font-medium">{resource.name}</figcaption>}
+          </figure>
+        )
+      })}
     </div>
   )
 }

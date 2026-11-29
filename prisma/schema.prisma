@@ -267,7 +267,7 @@ model Lesson {
 model LessonResource {
   id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   lessonId    String   @map("lesson_id") @db.Uuid
-  /// file | link | audio | image
+  /// file | link | video | audio | image
   kind        String
   name        String
   url         String?

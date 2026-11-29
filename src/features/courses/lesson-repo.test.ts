@@ -372,6 +372,18 @@ describe('resources', () => {
       url: 'https://www3.nhk.or.jp/news/easy/',
     })
     expect(link).toMatchObject({ kind: 'link', url: 'https://www3.nhk.or.jp/news/easy/' })
+    const video = await repo.addLessonResource(admin, lessonId, {
+      kind: 'video',
+      name: 'Particles explained',
+      url: 'https://youtu.be/dQw4w9WgXcQ',
+    })
+    expect(video).toMatchObject({ kind: 'video', url: 'https://youtu.be/dQw4w9WgXcQ' })
+    expect(
+      await prisma.lessonResource.findUnique({
+        where: { id: video.id },
+        select: { storagePath: true },
+      }),
+    ).toEqual({ storagePath: null })
 
     await expect(repo.removeLessonResource(otherAdmin, resource.id)).rejects.toMatchObject({
       code: 'resource_not_found',

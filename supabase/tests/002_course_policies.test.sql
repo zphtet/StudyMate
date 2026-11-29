@@ -3,7 +3,7 @@
 -- Second layer behind the server guards (src/server/auth/guards.ts, same cases in guards.test.ts).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(44);
+select plan(46);
 
 -- ── Fixtures ──────────────────────────────────────────────────────────────────────────────
 -- Xavier: admin with courses. Yuki: another admin. Ann: student linked to Xavier and assigned to
@@ -208,6 +208,14 @@ select throws_ok(
 select throws_ok(
   $$ insert into public.lesson_resources (lesson_id, kind, name) values ('c2000000-0000-0000-0000-000000000031', 'file', 'Nothing') $$,
   '23514', null, 'a stored file needs a storage path');
+select lives_ok(
+  $$ insert into public.lesson_resources (lesson_id, kind, name, url)
+     values ('c2000000-0000-0000-0000-000000000031', 'video', 'Particles', 'https://youtu.be/dQw4w9WgXcQ') $$,
+  'a video has a url and no storage path');
+select throws_ok(
+  $$ insert into public.lesson_resources (lesson_id, kind, name, storage_path, size_bytes)
+     values ('c2000000-0000-0000-0000-000000000031', 'video', 'Stored', 'p/q/r.mp4', 1) $$,
+  '23514', null, 'a video cannot be a stored file');
 select is((select allow_student_notes from public.courses where id = 'c2000000-0000-0000-0000-000000000011'), true,
   'Course.allowStudentNotes defaults to true');
 select is((select file_size_limit from storage.buckets where id = 'lesson-files')::bigint, 10485760::bigint,

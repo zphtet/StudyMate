@@ -278,10 +278,15 @@ export async function getStudentLesson(
       contentMd: true,
       assignmentPrompt: true,
       requireSubmission: true,
-      resources: { where: { kind: { in: ['file', 'link'] } }, orderBy: { createdAt: 'asc' } },
+      // Inline images and audio live in the Markdown; the rest are videos and attachments.
+      resources: {
+        where: { kind: { in: ['video', 'file', 'link'] } },
+        orderBy: { createdAt: 'asc' },
+      },
     },
   })
   if (!lesson) throw new NotFound('lesson_not_found')
+  const resources = lesson.resources.map(toResource)
   return {
     id: lesson.id,
     title: lesson.title,
@@ -292,6 +297,7 @@ export async function getStudentLesson(
     contentMd: lesson.contentMd,
     assignmentPrompt: lesson.assignmentPrompt,
     requireSubmission: lesson.requireSubmission,
-    attachments: lesson.resources.map(toResource),
+    videos: resources.filter((r) => r.kind === 'video'),
+    attachments: resources.filter((r) => r.kind !== 'video'),
   }
 }

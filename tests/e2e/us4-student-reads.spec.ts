@@ -203,6 +203,10 @@ test('scenario 3: a lesson renders Japanese, Burmese, a table, an image, audio a
     `insert into lesson_resources (lesson_id, kind, name, url) values ($1, 'link', 'NHK Easy', 'https://www3.nhk.or.jp/news/easy/')`,
     [lessonId],
   )
+  await sql(
+    `insert into lesson_resources (lesson_id, kind, name, url) values ($1, 'video', 'Particles explained', 'https://youtu.be/9bZkp7q19f0')`,
+    [lessonId],
+  )
   await sql(`update lessons set content_md = $2 where id = $1`, [
     lessonId,
     [
@@ -240,6 +244,18 @@ test('scenario 3: a lesson renders Japanese, Burmese, a table, an image, audio a
     'src',
     /youtube-nocookie\.com\/embed\/dQw4w9WgXcQ/,
   )
+
+  // A video attachment plays above the lesson text, captioned with its title (US4 scenario 4).
+  const videoPlayer = page.locator('iframe[title="Particles explained"]')
+  await expect(videoPlayer).toHaveAttribute('src', /youtube-nocookie\.com\/embed\/9bZkp7q19f0/)
+  await expect(page.locator('figcaption', { hasText: 'Particles explained' })).toBeVisible()
+  expect(
+    await videoPlayer.evaluate(
+      (player, article) =>
+        !!article && !!(player.compareDocumentPosition(article) & Node.DOCUMENT_POSITION_FOLLOWING),
+      await body.elementHandle(),
+    ),
+  ).toBe(true)
 
   // Attachments: the file (with its size) and the link.
   await expect(page.getByRole('link', { name: /particles-chart\.pdf/ })).toHaveAttribute(

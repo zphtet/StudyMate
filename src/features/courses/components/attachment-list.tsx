@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { FileText, Link2, Loader2, Plus, Upload, X } from 'lucide-react'
+import { FileText, Link2, Loader2, PlayCircle, Plus, Upload, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useId, useState, type ChangeEvent } from 'react'
 import { useForm } from 'react-hook-form'
@@ -25,16 +25,25 @@ import { ActionResultError, unwrap } from '@/lib/result'
 import { useErrorMessage, useValidationMessage } from '@/lib/use-error-message'
 import { addLessonResource, removeLessonResource } from '../lesson-actions'
 import { lessonKeys } from '../queries'
-import { ALLOWED_MIME_TYPES, linkResourceSchema, type ResourceInput } from '../schemas'
+import {
+  ALLOWED_MIME_TYPES,
+  linkResourceSchema,
+  videoResourceSchema,
+  type ResourceInput,
+} from '../schemas'
 import type { AdminLesson, Resource } from '../types'
 import { checkFile, discardUpload, uploadLessonFile } from '../upload'
 
-// Attachments of a lesson (screen 20-AdminLessonEdit; data-model.md LessonResource.kind file | link):
-// chips with name and ×, and "+ File or link" (a sheet: upload a file, or a link with a title).
-// Removing deletes the row and the file at once (data-model.md › LessonResource).
+// Attachments of a lesson (screen 20-AdminLessonEdit; data-model.md LessonResource.kind
+// file | link | video): chips with name and ×, and "+ File, link or video" (a sheet: upload a file,
+// or a link or YouTube video with a title). Removing deletes the row and the file at once
+// (data-model.md › LessonResource).
 
-type LinkInput = z.input<typeof linkResourceSchema>
-type LinkFields = z.output<typeof linkResourceSchema>
+type UrlKind = 'link' | 'video'
+type UrlResourceInput = z.input<typeof linkResourceSchema> | z.input<typeof videoResourceSchema>
+type UrlResourceFields = z.output<typeof linkResourceSchema> | z.output<typeof videoResourceSchema>
+
+const RESOURCE_ICONS = { file: FileText, link: Link2, video: PlayCircle }
 
 /** Adds a recorded resource to the cached lesson. */
 export function useAddResource(lessonId: string) {
@@ -42,7 +51,7 @@ export function useAddResource(lessonId: string) {
   return useMutation({
     mutationFn: async (resource: ResourceInput) => {
       const result = await addLessonResource({ lessonId, resource })
-      if (!result.ok && resource.kind !== 'link') await discardUpload(resource.storagePath)
+      if (!result.ok && 'storagePath' in resource) await discardUpload(resource.storagePath)
       return unwrap(result)
     },
     onSuccess: (resource) =>
@@ -59,7 +68,7 @@ export function AttachmentList({
 }: {
   courseId: string
   lessonId: string
-  /** file and link resources (inline images and audio live in the Markdown) */
+  /** file, link and video resources (inline images and audio live in the Markdown) */
   resources: Resource[]
 }) {
   const t = useTranslations('lessonEditor')
@@ -90,39 +99,41 @@ export function AttachmentList({
         {t('attachments')}
       </h2>
       <ul className="flex flex-wrap gap-2">
-        {resources.map((resource) => (
-          <li
-            key={resource.id}
-            className="flex max-w-full items-center rounded-2xl border bg-card pl-4"
-          >
-            {resource.kind === 'link' ? (
-              <Link2 aria-hidden className="mr-2 size-4 shrink-0 text-muted-foreground" />
-            ) : (
-              <FileText aria-hidden className="mr-2 size-4 shrink-0 text-muted-foreground" />
-            )}
-            <a
-              href={resource.url}
-              target="_blank"
-              rel={resource.kind === 'link' ? 'noopener noreferrer nofollow' : 'noopener'}
-              className="min-w-0 truncate py-3 underline-offset-4 hover:underline"
+        {resources.map((resource) => {
+          const Icon =
+            resource.kind === 'link' || resource.kind === 'video'
+              ? RESOURCE_ICONS[resource.kind]
+              : RESOURCE_ICONS.file
+          return (
+            <li
+              key={resource.id}
+              className="flex max-w-full items-center rounded-2xl border bg-card pl-4"
             >
-              {resource.name}
-            </a>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-touch"
-              aria-label={t('removeAttachment', { name: resource.name })}
-              disabled={
-                connection.disabled || (remove.isPending && remove.variables?.id === resource.id)
-              }
-              aria-describedby={connection.describedBy}
-              onClick={() => remove.mutate(resource)}
-            >
-              <X aria-hidden />
-            </Button>
-          </li>
-        ))}
+              <Icon aria-hidden className="mr-2 size-4 shrink-0 text-muted-foreground" />
+              <a
+                href={resource.url}
+                target="_blank"
+                rel={resource.kind === 'file' ? 'noopener' : 'noopener noreferrer nofollow'}
+                className="min-w-0 truncate py-3 underline-offset-4 hover:underline"
+              >
+                {resource.name}
+              </a>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-touch"
+                aria-label={t('removeAttachment', { name: resource.name })}
+                disabled={
+                  connection.disabled || (remove.isPending && remove.variables?.id === resource.id)
+                }
+                aria-describedby={connection.describedBy}
+                onClick={() => remove.mutate(resource)}
+              >
+                <X aria-hidden />
+              </Button>
+            </li>
+          )
+        })}
         <li>
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
@@ -167,9 +178,7 @@ function AddAttachment({
 }) {
   const t = useTranslations('lessonEditor')
   const errorMessage = useErrorMessage()
-  const validation = useValidationMessage()
-  const [kind, setKind] = useState<'file' | 'link'>('file')
-  const uid = useId()
+  const [kind, setKind] = useState<'file' | UrlKind>('file')
   const [fileError, setFileError] = useState<string | null>(null)
   const add = useAddResource(lessonId)
   const connection = useNeedsConnection()
@@ -180,12 +189,6 @@ function AddAttachment({
     onSuccess: onDone,
     onError: (error) => setFileError(errorMessage(error)),
   })
-
-  const linkForm = useForm<LinkInput, unknown, LinkFields>({
-    resolver: zodResolver(linkResourceSchema),
-    defaultValues: { kind: 'link', name: '', url: '' },
-  })
-  const { errors } = linkForm.formState
 
   function onFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
@@ -210,6 +213,7 @@ function AddAttachment({
         options={[
           { value: 'file', label: t('typeFile') },
           { value: 'link', label: t('typeLink') },
+          { value: 'video', label: t('typeVideo') },
         ]}
       />
       {kind === 'file' ? (
@@ -242,50 +246,100 @@ function AddAttachment({
           )}
         </div>
       ) : (
-        <form
-          noValidate
-          className="flex flex-col gap-4"
-          onSubmit={linkForm.handleSubmit((values) => {
-            if (connection.disabled) return
-            add.mutate(values, {
-              onSuccess: onDone,
-              onError: (error) => toast.error(errorMessage(error)),
-            })
-          })}
-        >
-          <Field
-            id={`${uid}link-name`}
-            label={t('linkTitle')}
-            error={validation(errors.name?.message)}
-          >
-            <Input
-              id={`${uid}link-name`}
-              className={inputClass}
-              aria-invalid={!!errors.name}
-              {...linkForm.register('name')}
-            />
-          </Field>
-          <Field id={`${uid}link-url`} label={t('linkUrl')} error={validation(errors.url?.message)}>
-            <Input
-              id={`${uid}link-url`}
-              type="url"
-              inputMode="url"
-              placeholder="https://"
-              className={inputClass}
-              aria-invalid={!!errors.url}
-              {...linkForm.register('url')}
-            />
-          </Field>
-          <Button
-            type="submit"
-            size="xl"
-            disabled={connection.disabled || add.isPending}
-            aria-describedby={connection.describedBy}
-          >
-            {t('addLink')}
-          </Button>
-        </form>
+        <UrlResourceForm key={kind} kind={kind} add={add} onDone={onDone} />
       )}
     </div>
+  )
+}
+
+const URL_FORMS = {
+  link: {
+    schema: linkResourceSchema,
+    title: 'linkTitle',
+    url: 'linkUrl',
+    placeholder: 'https://',
+    submit: 'addLink',
+  },
+  video: {
+    schema: videoResourceSchema,
+    title: 'videoTitle',
+    url: 'videoUrl',
+    placeholder: 'https://www.youtube.com/watch?v=…',
+    submit: 'addVideo',
+  },
+} as const
+
+/** A link or a YouTube video: a title and an https address (spec 002 FR-004). */
+function UrlResourceForm({
+  kind,
+  add,
+  onDone,
+}: {
+  kind: UrlKind
+  add: ReturnType<typeof useAddResource>
+  onDone: () => void
+}) {
+  const t = useTranslations('lessonEditor')
+  const errorMessage = useErrorMessage()
+  const validation = useValidationMessage()
+  const uid = useId()
+  const connection = useNeedsConnection()
+  const form = URL_FORMS[kind]
+  const { register, handleSubmit, formState } = useForm<
+    UrlResourceInput,
+    unknown,
+    UrlResourceFields
+  >({
+    resolver: zodResolver(form.schema),
+    defaultValues: { kind, name: '', url: '' },
+  })
+  const { errors } = formState
+
+  return (
+    <form
+      noValidate
+      className="flex flex-col gap-4"
+      onSubmit={handleSubmit((values) => {
+        if (connection.disabled) return
+        add.mutate(values, {
+          onSuccess: onDone,
+          onError: (error) => toast.error(errorMessage(error)),
+        })
+      })}
+    >
+      <Field id={`${uid}name`} label={t(form.title)} error={validation(errors.name?.message)}>
+        <Input
+          id={`${uid}name`}
+          className={inputClass}
+          aria-invalid={!!errors.name}
+          {...register('name')}
+        />
+      </Field>
+      <Field id={`${uid}url`} label={t(form.url)} error={validation(errors.url?.message)}>
+        <Input
+          id={`${uid}url`}
+          type="url"
+          inputMode="url"
+          placeholder={form.placeholder}
+          className={inputClass}
+          aria-invalid={!!errors.url}
+          aria-describedby={kind === 'video' ? `${uid}hint` : undefined}
+          {...register('url')}
+        />
+      </Field>
+      {kind === 'video' && (
+        <p id={`${uid}hint`} className="-mt-2 text-sm text-muted-foreground">
+          {t('videoHint')}
+        </p>
+      )}
+      <Button
+        type="submit"
+        size="xl"
+        disabled={connection.disabled || add.isPending}
+        aria-describedby={connection.describedBy}
+      >
+        {t(form.submit)}
+      </Button>
+    </form>
   )
 }

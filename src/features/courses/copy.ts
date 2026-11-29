@@ -6,6 +6,7 @@ import { prisma } from '@/lib/prisma'
 import { createServerClient } from '@/lib/supabase/server'
 import { planCopy, type CopySource } from './copy-plan'
 import { readUnlockRule, type CourseColor, type CourseFields } from './schemas'
+import type { ResourceKind } from './types'
 
 // duplicateCourse (spec 002 US1 scenario 2, research.md R9): rows first in one transaction, so the
 // Storage insert policy (owns_course on the new folder) passes with the caller's own token; then the
@@ -53,7 +54,7 @@ export async function duplicateCourse(adminId: string, sourceId: string, fields?
       unlockRule: readUnlockRule(l.unlockRule),
       resources: l.resources.map((r) => ({
         id: r.id,
-        kind: r.kind as 'file' | 'link' | 'audio' | 'image',
+        kind: r.kind as ResourceKind,
         name: r.name,
         url: r.url,
         storagePath: r.storagePath,

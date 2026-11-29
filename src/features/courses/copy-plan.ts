@@ -1,12 +1,11 @@
 import { renumber } from './order'
 import type { CourseFields, UnlockRule } from './schemas'
+import type { ResourceKind } from './types'
 
 // Pure copy plan for duplicateCourse (spec 002 data-model.md › Copy rules, research.md R9).
 // Copies sections, non-deleted lessons (as Draft) and resources with new ids; stored files move
 // under the new course and lesson folders; Markdown links to copied files are rewritten.
 // Students' assignments, progress, deadlines and submissions are never copied.
-
-type ResourceKind = 'file' | 'link' | 'audio' | 'image'
 
 export type CopySource = {
   id: string

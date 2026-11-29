@@ -6,8 +6,8 @@ import type { CourseColor, CourseStatus, LessonStatus, UnlockRule } from './sche
 
 export type { CourseColor, CourseStatus, LessonStatus, UnlockRule }
 
-export type ResourceKind = 'file' | 'link' | 'audio' | 'image'
-/** url = /api/lesson-files/<id>/<name> for stored files, the external https URL for links. */
+export type ResourceKind = 'file' | 'link' | 'video' | 'audio' | 'image'
+/** url = /api/lesson-files/<id>/<name> for stored files, the external https URL for links and videos. */
 export type Resource = {
   id: string
   kind: ResourceKind
@@ -174,6 +174,9 @@ export type StudentLesson = {
   contentMd: string
   assignmentPrompt: string | null
   requireSubmission: boolean
+  /** YouTube videos, played above the lesson text (spec 002 US4 scenario 4) */
+  videos: Resource[]
+  /** files and links */
   attachments: Resource[]
 }
 

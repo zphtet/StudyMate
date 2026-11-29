@@ -50,6 +50,7 @@
 1. **Given** an assigned course, **When** the student opens it, **Then** they see its sections and Published lessons in order, each with minutes and marked Open or Locked. (Due/overdue chips arrive with 003; Done and the course progress card with 004.)
 2. **Given** a lesson whose unlock rule is "after previous", **When** the previous Published lesson in course order is not complete, **Then** the lesson shows Locked and cannot be opened. **Given** a lesson whose rule is "on date", **When** that date has not yet started in the student's time zone, **Then** it shows Locked.
 3. **Given** a lesson, **When** opened, **Then** Markdown (headings, lists, tables, images, code, audio, YouTube links) renders with Japanese and Burmese text displayed correctly; a YouTube URL alone on its own line shows an embedded player, while inline YouTube links stay plain links.
+4. **Given** a lesson with a video attachment (a YouTube link the Admin added as type Video), **When** opened, **Then** the video plays in an embedded player above the lesson text, captioned with its title; offline it shows a plain link to the video instead.
 
 ### User Story 5 – Student creates personal courses (Deferred — not in 002)
 Moved out of this feature (clarified 2026-11-21); to be specified in a later feature. Intended behaviour: students create their own courses ("Mine"), visible only to them and their admin (read-only for the admin). 002 builds no personal-course UI or actions.
@@ -67,10 +68,10 @@ Moved out of this feature (clarified 2026-11-21); to be specified in a later fea
 - **FR-001**: Admins MUST create, edit, duplicate, archive, delete and restore courses.
 - **FR-002**: Courses MUST have title, icon character, colour, description, target date (optional), level tag (optional), unlock-in-order flag, "students can add personal notes" flag (default on; stored only, no behaviour until a notes feature is specified), status (Draft/Active/Archived).
 - **FR-003**: Courses MUST contain optional sections; lessons MUST belong to a course and optionally a section, with an explicit position.
-- **FR-004**: Lessons MUST have title, estimated minutes, Markdown body, attachments (file or link), assignment prompt (optional), "submit before complete" flag, unlock rule (none / after previous / on date), status (Draft/Published). "After previous" means the previous Published, non-deleted lesson in course order; "on date" opens at 00:00 in the student's time zone. The course's unlock-in-order flag only sets the rule for new lessons and, when changed, rewrites the "none"/"after previous" rules of all its lessons; locking is decided by each lesson's rule alone.
+- **FR-004**: Lessons MUST have title, estimated minutes, Markdown body, attachments (file, link or video; a video is a YouTube link that plays inside the lesson), assignment prompt (optional), "submit before complete" flag, unlock rule (none / after previous / on date), status (Draft/Published). "After previous" means the previous Published, non-deleted lesson in course order; "on date" opens at 00:00 in the student's time zone. The course's unlock-in-order flag only sets the rule for new lessons and, when changed, rewrites the "none"/"after previous" rules of all its lessons; locking is decided by each lesson's rule alone.
 - **FR-005**: Only Published lessons of Active courses MUST be visible to assigned students; for Archived courses, only the lessons that student completed stay visible (read-only).
 - **FR-006**: Deletes MUST be soft (`deleted_at`) and purged after 30 days. Until the purge, related student progress and submissions are kept, and restoring brings them back unchanged.
-- **FR-007**: Markdown MUST be sanitized; raw HTML disallowed. The only embedded content allowed is a YouTube player (privacy-enhanced domain) produced by the app's own renderer from a YouTube URL alone on its own line.
+- **FR-007**: Markdown MUST be sanitized; raw HTML disallowed. The only embedded content allowed is a YouTube player (privacy-enhanced domain) produced by the app's own renderer from a YouTube URL alone on its own line, or from a video attachment.
 - **FR-008**: Files MUST be stored in Supabase Storage with access limited to the admin and assigned students.
 - **FR-009**: Course list MUST support search and filters Active / Drafts / Archived, showing lesson count, assigned students and average progress.
 - **FR-010**: The student course screen in this feature MUST show sections, lesson order, minutes and Open/Locked only. Locked is derived from lesson completion records (written by 004's "Mark complete"; seeded directly in 002 tests). Status chips (003 FR-005) and the progress card (004) are out of scope here.
@@ -83,7 +84,7 @@ Moved out of this feature (clarified 2026-11-21); to be specified in a later fea
 | Create personal course *(deferred, not in 002)* | ✓ | read-only |
 
 ### Key Entities
-- **Course**, **CourseSection**, **Lesson**, **LessonResource** (file/link/audio).
+- **Course**, **CourseSection**, **Lesson**, **LessonResource** (file/link/video/audio).
 
 ## Success Criteria
 - **SC-001**: An Admin can create a course with 5 lessons in under 10 minutes on a phone.

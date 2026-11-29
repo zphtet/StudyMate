@@ -1,5 +1,6 @@
 'use client'
 
+import { cn } from '@/lib/utils'
 import { useOnline } from './use-online'
 import { youTubeEmbedUrl, type YouTubeVideo } from './youtube'
 
@@ -10,11 +11,13 @@ export function YouTubeEmbed({
   href,
   title,
   linkText,
+  className,
 }: {
   video: YouTubeVideo
   href: string
   title: string
   linkText: string
+  className?: string
 }) {
   const online = useOnline()
   if (!online) {
@@ -27,7 +30,7 @@ export function YouTubeEmbed({
     )
   }
   return (
-    <div className="my-4 aspect-video w-full overflow-hidden rounded-xl bg-muted">
+    <div className={cn('my-4 aspect-video w-full overflow-hidden rounded-xl bg-muted', className)}>
       <iframe
         src={youTubeEmbedUrl(video)}
         title={title}
