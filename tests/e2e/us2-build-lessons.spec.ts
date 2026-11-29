@@ -353,17 +353,29 @@ test('a link attachment opens in a new tab', async ({ page }) => {
   await expect(link).toHaveAttribute('target', '_blank')
 })
 
-test('a video attachment takes only a YouTube link', async ({ page }) => {
+test('a video attachment takes only a YouTube link and previews it', async ({ page }) => {
   const { courseId, lessonIds } = await seedCourse({ ownerId: admin.id, lessons: [{ title: 'L' }] })
   await page.goto(`/a/courses/${courseId}/lessons/${lessonIds[0]}/edit`)
   await page.getByRole('button', { name: 'File, link or video' }).click()
   const sheet = page.getByRole('dialog', { name: 'Add a file, link or video' })
   await sheet.getByRole('radio', { name: 'Video' }).check()
-  await sheet.getByLabel('Video title').fill('Particles explained')
   await sheet.getByLabel('YouTube address').fill('https://vimeo.com/76979871')
+  await sheet.getByLabel('Video title').fill('Particles explained')
   await sheet.getByRole('button', { name: 'Add video' }).click()
   await expect(sheet.getByText('Enter a YouTube video link')).toBeVisible()
-  await sheet.getByLabel('YouTube address').fill('https://youtu.be/9bZkp7q19f0')
+
+  // A YouTube address typed on the Link tab offers to add it as a video, keeping what was typed.
+  await sheet.getByRole('radio', { name: 'Link' }).check()
+  await sheet.getByLabel('Link address').fill('https://youtu.be/9bZkp7q19f0')
+  await sheet.getByLabel('Link title').fill('Particles explained')
+  await sheet.getByRole('button', { name: 'Add as video' }).click()
+  await expect(sheet.getByRole('radio', { name: 'Video' })).toBeChecked()
+  await expect(sheet.getByLabel('YouTube address')).toHaveValue('https://youtu.be/9bZkp7q19f0')
+  await expect(sheet.getByLabel('Video title')).toHaveValue('Particles explained')
+  await expect(sheet.locator('iframe[title="Video preview"]')).toHaveAttribute(
+    'src',
+    /youtube-nocookie\.com\/embed\/9bZkp7q19f0/,
+  )
   await sheet.getByRole('button', { name: 'Add video' }).click()
   await expect(sheet).toBeHidden()
   await expect(page.getByRole('link', { name: 'Particles explained' })).toHaveAttribute(

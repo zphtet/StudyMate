@@ -1,7 +1,15 @@
 'use client'
 
 import { useSuspenseQuery } from '@tanstack/react-query'
-import { ChevronLeft, Clock, ClipboardList, ExternalLink, FileText, Lock } from 'lucide-react'
+import {
+  ChevronLeft,
+  Clock,
+  ClipboardList,
+  ExternalLink,
+  FileText,
+  Lock,
+  PlayCircle,
+} from 'lucide-react'
 import { useOnline } from '@/components/shared/use-online'
 import { parseYouTube } from '@/components/shared/youtube'
 import { YouTubeEmbed } from '@/components/shared/youtube-embed'
@@ -112,38 +120,49 @@ function LessonBody({
   )
 }
 
-/** Video attachments play above the text, each captioned with its title (spec 002 US4 scenario 4). */
+/**
+ * Video attachments play above the text (spec 002 US4 scenario 4): a card per video, the player with
+ * its title under it. Offline, or for a link that no longer parses, a row like Attachments instead.
+ */
 function LessonVideos({ videos }: { videos: Resource[] }) {
-  // Offline, YouTubeEmbed shows a link with the title instead, so the caption would repeat it.
+  const t = useTranslations('lessonView')
+  const pwa = useTranslations('pwa')
   const isOnline = useOnline()
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       {videos.map((resource) => {
-        // The schema only accepts YouTube links; a link that no longer parses stays openable.
         const video = parseYouTube(resource.url)
-        return (
-          <figure key={resource.id} className="flex flex-col gap-2">
-            {video ? (
+        if (video && isOnline) {
+          return (
+            <figure key={resource.id} className="overflow-hidden rounded-3xl border bg-card">
               <YouTubeEmbed
                 video={video}
                 href={resource.url}
                 title={resource.name}
                 linkText={resource.name}
-                className="my-0"
+                className="my-0 rounded-none"
               />
-            ) : (
-              <a
-                href={resource.url}
-                target="_blank"
-                rel="noopener noreferrer nofollow"
-                className="flex min-h-11 items-center gap-2 font-medium text-primary underline-offset-4 hover:underline"
-              >
-                <ExternalLink className="size-5 shrink-0" aria-hidden />
-                {resource.name}
-              </a>
-            )}
-            {video && isOnline && <figcaption className="font-medium">{resource.name}</figcaption>}
-          </figure>
+              <figcaption className="flex items-start gap-3 px-4 py-3">
+                <PlayCircle className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
+                <span className="min-w-0 font-medium">{resource.name}</span>
+              </figcaption>
+            </figure>
+          )
+        }
+        return (
+          <a
+            key={resource.id}
+            href={resource.url}
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+            className="flex min-h-14 items-center gap-3 rounded-3xl border bg-card px-4 py-3 outline-none hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <PlayCircle className="size-5 shrink-0 text-primary" aria-hidden />
+            <span className="min-w-0 flex-1 truncate font-medium">{resource.name}</span>
+            <span className="shrink-0 text-sm text-muted-foreground">
+              {isOnline ? t('opensInNewTab') : pwa('notOffline')}
+            </span>
+          </a>
         )
       })}
     </div>

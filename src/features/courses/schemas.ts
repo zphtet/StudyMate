@@ -132,20 +132,21 @@ export const isStoragePathFor = (path: string, courseId: string, lessonId: strin
 
 const resourceName = z.string().trim().min(1, { error: 'resourceNameRequired' }).max(200)
 
-const httpsUrl = z.url({ protocol: /^https$/, error: 'urlInvalid' })
-
 /** data-model.md LessonResource: links and videos have an https url; every other kind a storage path. */
 export const linkResourceSchema = z.object({
   kind: z.literal('link'),
   name: resourceName,
-  url: httpsUrl,
+  url: z.url({ protocol: /^https$/, error: 'urlInvalid' }),
 })
 
 /** Spec 002 FR-004: a video is a YouTube link the lesson plays in place (research.md R5 player). */
 export const videoResourceSchema = z.object({
   kind: z.literal('video'),
   name: resourceName,
-  url: httpsUrl.refine((url) => parseYouTube(url) !== null, { error: 'videoUrlUnsupported' }),
+  // One message for every bad address (empty, http, not YouTube): the field only takes YouTube.
+  url: z
+    .url({ protocol: /^https$/, error: 'videoUrlUnsupported' })
+    .refine((url) => parseYouTube(url) !== null, { error: 'videoUrlUnsupported' }),
 })
 
 export const resourceSchema = z.discriminatedUnion('kind', [

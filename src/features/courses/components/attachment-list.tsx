@@ -5,12 +5,14 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { FileText, Link2, Loader2, PlayCircle, Plus, Upload, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useId, useState, type ChangeEvent } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import type { z } from 'zod'
-import { BottomSheetContent } from '@/components/shared/bottom-sheet'
+import { AdaptiveSheetContent } from '@/components/shared/bottom-sheet'
 import { Field, inputClass } from '@/components/shared/field'
 import { Segmented } from '@/components/shared/segmented'
+import { parseYouTube } from '@/components/shared/youtube'
+import { YouTubeEmbed } from '@/components/shared/youtube-embed'
 import { useNeedsConnection } from '@/components/shared/use-needs-connection'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -42,6 +44,7 @@ import { checkFile, discardUpload, uploadLessonFile } from '../upload'
 type UrlKind = 'link' | 'video'
 type UrlResourceInput = z.input<typeof linkResourceSchema> | z.input<typeof videoResourceSchema>
 type UrlResourceFields = z.output<typeof linkResourceSchema> | z.output<typeof videoResourceSchema>
+type UrlValues = { name: string; url: string }
 
 const RESOURCE_ICONS = { file: FileText, link: Link2, video: PlayCircle }
 
@@ -147,7 +150,7 @@ export function AttachmentList({
                 <Plus aria-hidden /> {t('addAttachment')}
               </Button>
             </SheetTrigger>
-            <BottomSheetContent>
+            <AdaptiveSheetContent>
               <SheetHeader>
                 <SheetTitle>{t('sheetTitle')}</SheetTitle>
                 <SheetDescription>{t('sheetDescription')}</SheetDescription>
@@ -159,7 +162,7 @@ export function AttachmentList({
                   onDone={() => setOpen(false)}
                 />
               )}
-            </BottomSheetContent>
+            </AdaptiveSheetContent>
           </Sheet>
         </li>
       </ul>
@@ -179,6 +182,8 @@ function AddAttachment({
   const t = useTranslations('lessonEditor')
   const errorMessage = useErrorMessage()
   const [kind, setKind] = useState<'file' | UrlKind>('file')
+  // What the Admin typed on the Link tab, carried over when they switch a YouTube link to Video.
+  const [carried, setCarried] = useState<UrlValues | null>(null)
   const [fileError, setFileError] = useState<string | null>(null)
   const add = useAddResource(lessonId)
   const connection = useNeedsConnection()
@@ -246,7 +251,17 @@ function AddAttachment({
           )}
         </div>
       ) : (
-        <UrlResourceForm key={kind} kind={kind} add={add} onDone={onDone} />
+        <UrlResourceForm
+          key={kind}
+          kind={kind}
+          initial={carried}
+          add={add}
+          onDone={onDone}
+          onUseVideo={(values) => {
+            setCarried(values)
+            setKind('video')
+          }}
+        />
       )}
     </div>
   )
@@ -269,15 +284,23 @@ const URL_FORMS = {
   },
 } as const
 
-/** A link or a YouTube video: a title and an https address (spec 002 FR-004). */
+/**
+ * A link or a YouTube video (spec 002 FR-004): the address first, then a title. A video shows its
+ * player as soon as the address is a YouTube link, so the Admin sees it's the right one; a YouTube
+ * address on the Link tab offers to add it as a video instead.
+ */
 function UrlResourceForm({
   kind,
+  initial,
   add,
   onDone,
+  onUseVideo,
 }: {
   kind: UrlKind
+  initial: UrlValues | null
   add: ReturnType<typeof useAddResource>
   onDone: () => void
+  onUseVideo: (values: UrlValues) => void
 }) {
   const t = useTranslations('lessonEditor')
   const errorMessage = useErrorMessage()
@@ -285,15 +308,17 @@ function UrlResourceForm({
   const uid = useId()
   const connection = useNeedsConnection()
   const form = URL_FORMS[kind]
-  const { register, handleSubmit, formState } = useForm<
+  const { register, handleSubmit, formState, control, getValues } = useForm<
     UrlResourceInput,
     unknown,
     UrlResourceFields
   >({
     resolver: zodResolver(form.schema),
-    defaultValues: { kind, name: '', url: '' },
+    defaultValues: { kind, name: initial?.name ?? '', url: initial?.url ?? '' },
   })
   const { errors } = formState
+  const url = useWatch({ control, name: 'url' })
+  const video = parseYouTube(url.trim())
 
   return (
     <form
@@ -307,6 +332,49 @@ function UrlResourceForm({
         })
       })}
     >
+      <Field id={`${uid}url`} label={t(form.url)} error={validation(errors.url?.message)}>
+        <Input
+          id={`${uid}url`}
+          type="url"
+          inputMode="url"
+          autoComplete="off"
+          placeholder={form.placeholder}
+          className={inputClass}
+          aria-invalid={!!errors.url}
+          {...register('url')}
+        />
+      </Field>
+      {kind === 'video' &&
+        (video ? (
+          <YouTubeEmbed
+            video={video}
+            href={url}
+            title={t('videoPreview')}
+            linkText={url}
+            className="my-0"
+          />
+        ) : (
+          <p className="flex items-center gap-3 rounded-2xl border border-dashed px-4 py-3 text-sm text-muted-foreground">
+            <PlayCircle aria-hidden className="size-5 shrink-0" />
+            {t('videoPreviewEmpty')}
+          </p>
+        ))}
+      {kind === 'link' && video && (
+        <div className="flex flex-col gap-3 rounded-2xl bg-muted p-4 text-sm">
+          <p className="flex items-start gap-3">
+            <PlayCircle aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />
+            {t('linkIsVideo')}
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 self-start rounded-2xl"
+            onClick={() => onUseVideo({ name: getValues('name'), url: url.trim() })}
+          >
+            {t('useVideo')}
+          </Button>
+        </div>
+      )}
       <Field id={`${uid}name`} label={t(form.title)} error={validation(errors.name?.message)}>
         <Input
           id={`${uid}name`}
@@ -315,23 +383,6 @@ function UrlResourceForm({
           {...register('name')}
         />
       </Field>
-      <Field id={`${uid}url`} label={t(form.url)} error={validation(errors.url?.message)}>
-        <Input
-          id={`${uid}url`}
-          type="url"
-          inputMode="url"
-          placeholder={form.placeholder}
-          className={inputClass}
-          aria-invalid={!!errors.url}
-          aria-describedby={kind === 'video' ? `${uid}hint` : undefined}
-          {...register('url')}
-        />
-      </Field>
-      {kind === 'video' && (
-        <p id={`${uid}hint`} className="-mt-2 text-sm text-muted-foreground">
-          {t('videoHint')}
-        </p>
-      )}
       <Button
         type="submit"
         size="xl"
