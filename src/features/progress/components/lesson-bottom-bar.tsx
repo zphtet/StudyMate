@@ -151,9 +151,17 @@ export function LessonBottomBar({
         ) : (
           <>
             <FocusButton lessonId={lessonId} timer={focus} />
-            <Button size="xl" className="flex-1" disabled={busy} onClick={() => complete.mutate()}>
+            {/* Shrinks to the room Focus leaves and wraps, growing taller, rather than run off a
+                phone screen (Burmese, and English at 360 px; constitution V). Burmese needs the
+                normal line height for its stacked marks. */}
+            <Button
+              size="xl"
+              className="h-auto min-h-13 min-w-0 flex-1 px-3 py-1.5 leading-snug whitespace-normal"
+              disabled={busy}
+              onClick={() => complete.mutate()}
+            >
               <Check aria-hidden />
-              {t('markComplete')}
+              <span className="text-center">{t('markComplete')}</span>
             </Button>
           </>
         )}

@@ -74,7 +74,7 @@ export function FocusButton({ lessonId, timer }: { lessonId: string; timer: Focu
       <Button
         variant="outline"
         size="xl"
-        className="rounded-r-none px-4"
+        className="rounded-r-none px-3"
         disabled={disabled}
         onClick={() => timer.start(FOCUS_MINUTES[0])}
       >
