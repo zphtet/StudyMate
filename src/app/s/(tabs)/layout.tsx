@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import { PAGE_WIDTH } from '@/components/layout/screen'
+import { cn } from '@/lib/utils'
 import { StudentNav } from '@/components/layout/student-nav'
 
 // Student tab pages (Today, Courses, Progress, Shifts, Me) with the bottom nav. Course and lesson
@@ -6,7 +8,7 @@ import { StudentNav } from '@/components/layout/student-nav'
 export default function StudentTabsLayout({ children }: { children: ReactNode }) {
   return (
     <>
-      <main className="mx-auto w-full max-w-md px-5 pb-28">{children}</main>
+      <main className={cn('mx-auto w-full px-5 pb-28', PAGE_WIDTH)}>{children}</main>
       <StudentNav />
     </>
   )

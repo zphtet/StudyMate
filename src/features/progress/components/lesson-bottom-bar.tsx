@@ -115,8 +115,7 @@ export function LessonBottomBar({
   const busy = complete.isPending || undo.isPending
 
   return (
-    // Same width as the lesson page (src/app/s/lessons/[lessonId]/page.tsx).
-    <BottomBar contentClassName="lg:max-w-2xl">
+    <BottomBar>
       <section aria-label={t('actions')} className="flex w-full items-center gap-3">
         {work.progress.done ? (
           <>

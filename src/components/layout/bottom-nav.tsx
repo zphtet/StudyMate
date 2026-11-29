@@ -4,6 +4,7 @@ import type { LucideIcon } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
+import { PAGE_WIDTH } from './screen'
 
 export type NavItem = { href: string; label: string; icon: LucideIcon }
 
@@ -16,7 +17,7 @@ export function BottomNav({ items, label }: { items: NavItem[]; label: string })
       aria-label={label}
       className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur supports-[backdrop-filter]:bg-background/80"
     >
-      <ul className="mx-auto flex max-w-md">
+      <ul className={cn('mx-auto flex', PAGE_WIDTH)}>
         {items.map(({ href, label: text, icon: Icon }) => {
           const active = pathname === href || pathname.startsWith(`${href}/`)
           return (
