@@ -2,9 +2,9 @@
 
 import { useCallback, useSyncExternalStore } from 'react'
 
-// Collapsed sections on the course pages, remembered on this device so opening a lesson and coming
-// back keeps a long section folded away. It is only a viewing preference: it stays in the browser,
-// and a blocked storage falls back to memory for this page load.
+// Collapsed sections (course pages, the Admin's student page), remembered on this device so opening
+// a lesson and coming back keeps a long section folded away. It is only a viewing preference: it
+// stays in the browser, and a blocked storage falls back to memory for this page load.
 
 const keyOf = (sectionId: string) => `studymate:section-collapsed:${sectionId}`
 /** Used only when localStorage throws (private mode, blocked site data). */
@@ -38,7 +38,10 @@ function setCollapsed(sectionId: string, collapsed: boolean) {
   for (const listener of listeners) listener()
 }
 
-/** Whether the section is collapsed, and a toggle. The server renders every section expanded. */
+/**
+ * Whether the section is collapsed, and a toggle. `sectionId` is the section's id, prefixed when a
+ * page keeps its own choice (e.g. `student-detail:{id}`). The server renders every section expanded.
+ */
 export function useCollapsedSection(sectionId: string) {
   const collapsed = useSyncExternalStore(
     subscribe,

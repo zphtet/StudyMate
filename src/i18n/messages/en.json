@@ -740,6 +740,7 @@
     "cityTime": "{city} time",
     "noCourses": "No courses assigned yet.",
     "percent": "{percent}%",
+    "lessonCount": "{count, plural, one {# lesson} other {# lessons}}",
     "done": "Done",
     "lessonPosition": "{student} · {course} · Lesson {number} of {total}",
     "assignment": "Assignment",

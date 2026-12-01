@@ -1,6 +1,6 @@
 import 'server-only'
 import { countOverdue } from '@/features/assignments/student-repo'
-import { flatten, groupCourse } from '@/features/courses/order'
+import { flatten, groupCourse, numberLessons } from '@/features/courses/order'
 import type { AvailabilityStatus, ShiftType } from '@/features/shifts/types'
 import type { CourseColor } from '@/features/courses/schemas'
 import { NotFound } from '@/lib/http'
@@ -178,7 +178,7 @@ const assignedCourses = (adminId: string, studentId: string) => ({
   assignments: { some: { studentId, status: 'active' } },
 })
 
-/** GET /api/admin/students/[studentId]: the student's courses with each lesson's done flag. */
+/** GET /api/admin/students/[studentId]: the student's courses, by section, with each lesson's done flag. */
 export async function getStudentDetail(
   admin: Admin,
   studentId: string,
@@ -193,7 +193,7 @@ export async function getStudentDetail(
       orderBy: { title: 'asc' },
       select: {
         id: true,
-        sections: { select: { id: true, position: true } },
+        sections: { select: { id: true, title: true, position: true } },
         lessons: {
           where: visibleLesson,
           select: {
@@ -227,16 +227,20 @@ export async function getStudentDetail(
     courses: courses.flatMap((course) => {
       const summary = progressOf.get(course.id)
       if (!summary) return []
-      const ordered = flatten(groupCourse(course.sections, course.lessons))
+      const groups = groupCourse(course.sections, course.lessons).filter((g) => g.lessons.length > 0)
+      const numbers = numberLessons(groups)
       return [
         {
           ...summary,
-          lessons: ordered.map((l, i) => ({
-            id: l.id,
-            number: i + 1,
-            title: l.title,
-            done: l.progress.length > 0,
-            submission: l.submissions[0]?.status ?? null,
+          groups: groups.map((g) => ({
+            section: g.section && { id: g.section.id, title: g.section.title },
+            lessons: g.lessons.map((l) => ({
+              id: l.id,
+              number: numbers.get(l.id) ?? 0,
+              title: l.title,
+              done: l.progress.length > 0,
+              submission: l.submissions[0]?.status ?? null,
+            })),
           })),
         },
       ]

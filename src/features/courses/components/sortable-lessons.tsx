@@ -47,7 +47,7 @@ import { addSection } from '../actions'
 import { createLesson, reorderLessons } from '../lesson-actions'
 import { courseKeys } from '../queries'
 import type { AdminCourseDetail, AdminLessonRow } from '../types'
-import { useCollapsedSection } from '../use-collapsed-section'
+import { useCollapsedSection } from '@/components/shared/use-collapsed-section'
 import { SectionHeader, SectionTitleForm } from './section-header'
 
 // Sections and lessons of the admin course page (screen 18-AdminCourse; spec 002 US2 scenarios 1

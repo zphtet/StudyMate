@@ -740,6 +740,7 @@
     "cityTime": "{city}の時間",
     "noCourses": "まだコースが割り当てられていません。",
     "percent": "{percent}%",
+    "lessonCount": "レッスン {count} 件",
     "done": "完了",
     "lessonPosition": "{student}さん · {course} · レッスン {number} / {total}",
     "assignment": "課題",

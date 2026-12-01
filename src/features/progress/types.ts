@@ -127,7 +127,8 @@ export type ProgressSummary = {
   } | null
 }
 
-/** GET /api/admin/students/[studentId]. `submission` is null for none or a Draft. */
+/** GET /api/admin/students/[studentId]. `submission` is null for none or a Draft. Lessons are
+ *  numbered across the whole course. */
 export type AdminStudentDetail = {
   student: StudentRef
   toReview: {
@@ -138,12 +139,16 @@ export type AdminStudentDetail = {
     submittedAt: string
   }[]
   courses: (CourseProgress & {
-    lessons: {
-      id: string
-      number: number
-      title: string
-      done: boolean
-      submission: SubmissionStatus | null
+    /** Sections in course order, without empty ones; `section` null = lessons without a section. */
+    groups: {
+      section: { id: string; title: string } | null
+      lessons: {
+        id: string
+        number: number
+        title: string
+        done: boolean
+        submission: SubmissionStatus | null
+      }[]
     }[]
   })[]
 }

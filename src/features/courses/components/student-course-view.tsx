@@ -12,9 +12,9 @@ import { cn } from '@/lib/utils'
 import { studentCourseQuery } from '../queries'
 import { useKeepCourseOffline } from '../use-keep-course-offline'
 import type { StudentCourse } from '../types'
-import { useCollapsedSection } from '../use-collapsed-section'
+import { useCollapsedSection } from '@/components/shared/use-collapsed-section'
 import { COURSE_COLOR_CLASSES } from './course-icon'
-import { SectionToggle } from './section-toggle'
+import { SectionToggle } from '@/components/shared/section-toggle'
 import { StudentLessonRow } from './student-lesson-row'
 
 // Student course screen (screen 09-Course, partial per contracts/ui-routes.md and FR-010): title,

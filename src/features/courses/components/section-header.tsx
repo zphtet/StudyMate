@@ -21,7 +21,7 @@ import { cn } from '@/lib/utils'
 import { deleteSection, moveSection, renameSection } from '../actions'
 import { courseKeys } from '../queries'
 import { sectionTitleSchema } from '../schemas'
-import { SectionToggle } from './section-toggle'
+import { SectionToggle } from '@/components/shared/section-toggle'
 
 // Section heading on the admin course page (screen 18-AdminCourse): "{title} · {n} lessons", tap to
 // collapse, and ⋯ with Rename, Move up, Move down and Delete section (only when it has no lessons).

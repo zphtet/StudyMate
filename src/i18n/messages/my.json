@@ -740,6 +740,7 @@
     "cityTime": "{city} အချိန်",
     "noCourses": "ပေးအပ်ထားသော သင်ခန်းစာအစုံ မရှိသေးပါ။",
     "percent": "{percent}%",
+    "lessonCount": "သင်ခန်းစာ {count} ခု",
     "done": "ပြီးပြီ",
     "lessonPosition": "{student} · {course} · သင်ခန်းစာ {total} ခုအနက် {number}",
     "assignment": "လေ့ကျင့်ခန်း",
