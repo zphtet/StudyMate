@@ -47,6 +47,7 @@ import { addSection } from '../actions'
 import { createLesson, reorderLessons } from '../lesson-actions'
 import { courseKeys } from '../queries'
 import type { AdminCourseDetail, AdminLessonRow } from '../types'
+import { useCollapsedSection } from '../use-collapsed-section'
 import { SectionHeader, SectionTitleForm } from './section-header'
 
 // Sections and lessons of the admin course page (screen 18-AdminCourse; spec 002 US2 scenarios 1
@@ -286,7 +287,7 @@ function LessonGroup({
   const t = useTranslations('courseDetail')
   const titleId = useId()
   const listId = useId()
-  const [collapsed, setCollapsed] = useState(false)
+  const [collapsed, toggleCollapsed] = useCollapsedSection(groupKey)
   // A group's own drop zone matters only when no row can take the drop: empty or collapsed.
   const { setNodeRef } = useDroppable({ id: groupKey, disabled: ids.length > 0 && !collapsed })
 
@@ -305,7 +306,7 @@ function LessonGroup({
             isFirst={isFirst}
             isLast={isLast}
             collapsed={collapsed}
-            onToggle={() => setCollapsed((c) => !c)}
+            onToggle={toggleCollapsed}
             titleId={titleId}
             controls={listId}
           />

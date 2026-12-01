@@ -8,16 +8,19 @@ import { useId } from 'react'
 import { EmptyState } from '@/components/shared/empty-state'
 import { ProgressBar } from '@/components/shared/progress-bar'
 import { useInstantFormat } from '@/components/shared/use-instant-format'
+import { cn } from '@/lib/utils'
 import { studentCourseQuery } from '../queries'
 import { useKeepCourseOffline } from '../use-keep-course-offline'
 import type { StudentCourse } from '../types'
+import { useCollapsedSection } from '../use-collapsed-section'
 import { COURSE_COLOR_CLASSES } from './course-icon'
+import { SectionToggle } from './section-toggle'
 import { StudentLessonRow } from './student-lesson-row'
 
 // Student course screen (screen 09-Course, partial per contracts/ui-routes.md and FR-010): title,
 // "Assigned by … · finish by {the student's course deadline}" (spec 003 US3 scenario 4), the Archived
 // banner, the progress card (spec 004 FR-005), then sections with lessons in course order and their
-// deadline chips (003).
+// deadline chips (003). A section heading folds its lessons away; the choice is kept on this device.
 
 export function StudentCourseView({ courseId }: { courseId: string }) {
   const t = useTranslations('studentCourses')
@@ -88,7 +91,12 @@ function ProgressCard({ course }: { course: StudentCourse['course'] }) {
 }
 
 function LessonGroup({ group }: { group: StudentCourse['groups'][number] }) {
+  const t = useTranslations('studentCourses')
   const headingId = useId()
+  const listId = useId()
+  const [collapsed, toggleCollapsed] = useCollapsedSection(group.section?.id ?? 'none')
+  // Lessons without a section have no heading, so they can't be folded away.
+  const isCollapsed = group.section !== null && collapsed
   return (
     <section
       aria-labelledby={group.section ? headingId : undefined}
@@ -97,15 +105,25 @@ function LessonGroup({ group }: { group: StudentCourse['groups'][number] }) {
       className="flex flex-col gap-3"
     >
       {group.section && (
-        <h2 id={headingId} className="text-lg font-semibold text-muted-foreground">
-          {group.section.title}
+        <h2 className={cn('flex', isCollapsed && 'rounded-3xl border bg-card px-4 py-1')}>
+          <SectionToggle
+            title={group.section.title}
+            countLabel={t('lessonCount', { count: group.lessons.length })}
+            collapsed={isCollapsed}
+            onToggle={toggleCollapsed}
+            titleId={headingId}
+            controls={listId}
+            className="text-muted-foreground"
+          />
         </h2>
       )}
-      <ul className="overflow-hidden rounded-3xl border bg-card">
-        {group.lessons.map((lesson) => (
-          <StudentLessonRow key={lesson.id} lesson={lesson} />
-        ))}
-      </ul>
+      {!isCollapsed && (
+        <ul id={listId} className="overflow-hidden rounded-3xl border bg-card">
+          {group.lessons.map((lesson) => (
+            <StudentLessonRow key={lesson.id} lesson={lesson} />
+          ))}
+        </ul>
+      )}
     </section>
   )
 }

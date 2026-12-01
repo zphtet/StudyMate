@@ -1,7 +1,7 @@
 'use client'
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, ChevronRight, Ellipsis, Pencil, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Ellipsis, Pencil, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useId, useRef, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils'
 import { deleteSection, moveSection, renameSection } from '../actions'
 import { courseKeys } from '../queries'
 import { sectionTitleSchema } from '../schemas'
+import { SectionToggle } from './section-toggle'
 
 // Section heading on the admin course page (screen 18-AdminCourse): "{title} · {n} lessons", tap to
 // collapse, and ⋯ with Rename, Move up, Move down and Delete section (only when it has no lessons).
@@ -90,22 +91,14 @@ export function SectionHeader({
   }
 
   const toggle = (
-    <button
-      type="button"
-      aria-expanded={!collapsed}
-      aria-controls={controls}
-      onClick={onToggle}
-      className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg text-left text-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-    >
-      {collapsed && <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />}
-      <span id={titleId} className="min-w-0 truncate font-semibold">
-        {section.title}
-      </span>
-      <span className={cn('shrink-0 text-muted-foreground', collapsed && 'ml-auto')}>
-        {!collapsed && '· '}
-        {t('lessonCount', { count })}
-      </span>
-    </button>
+    <SectionToggle
+      title={section.title}
+      countLabel={t('lessonCount', { count })}
+      collapsed={collapsed}
+      onToggle={onToggle}
+      titleId={titleId}
+      controls={controls}
+    />
   )
 
   const menu = (
