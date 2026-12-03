@@ -16,10 +16,12 @@ import {
 // 1-hour signed URL made with the caller's own Supabase client, so Storage RLS applies as well.
 // Owners always pass; other readers need requireLessonReader, and students an unlocked lesson
 // (403 lesson_locked). `[name]` is for display and type detection only. Links have no file → 404.
+// `?download=1` signs the URL so Storage answers with Content-Disposition: attachment and the
+// Admin's file name; `<a download>` can't do that, because the redirect leaves our origin.
 
 const SIGNED_URL_SECONDS = 60 * 60
 
-export function GET(_request: Request, { params }: { params: Promise<{ resourceId: string }> }) {
+export function GET(request: Request, { params }: { params: Promise<{ resourceId: string }> }) {
   return handle(async () => {
     await requireUser()
     const id = z.uuid().safeParse((await params).resourceId)
@@ -47,7 +49,9 @@ export function GET(_request: Request, { params }: { params: Promise<{ resourceI
     const supabase = await createServerClient()
     const { data, error } = await supabase.storage
       .from('lesson-files')
-      .createSignedUrl(file.storagePath, SIGNED_URL_SECONDS)
+      .createSignedUrl(file.storagePath, SIGNED_URL_SECONDS, {
+        download: new URL(request.url).searchParams.has('download') ? file.name : false,
+      })
     if (error || !data) throw new NotFound('file_not_found')
 
     return NextResponse.redirect(data.signedUrl, {

@@ -1,25 +1,17 @@
 'use client'
 
 import { useSuspenseQuery } from '@tanstack/react-query'
-import {
-  ChevronLeft,
-  Clock,
-  ClipboardList,
-  ExternalLink,
-  FileText,
-  Lock,
-  PlayCircle,
-} from 'lucide-react'
+import { ChevronLeft, Clock, ClipboardList, Lock, PlayCircle } from 'lucide-react'
 import { useOnline } from '@/components/shared/use-online'
 import { parseYouTube } from '@/components/shared/youtube'
 import { YouTubeEmbed } from '@/components/shared/youtube-embed'
-import { useKeptMedia } from '@/lib/offline/keep-course'
-import { useFormatter, useTranslations } from 'next-intl'
+import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { Markdown } from '@/components/shared/markdown'
 import { Button } from '@/components/ui/button'
 import { studentLessonQuery } from '../queries'
+import { LessonAttachments } from './lesson-attachments'
 import type { LockInfo, Resource, StudentLesson } from '../types'
 import { useCalendarDate } from '@/components/shared/use-calendar-date'
 
@@ -96,7 +88,7 @@ function LessonBody({
       </article>
 
       {lesson.attachments.length > 0 && (
-        <Attachments courseId={lesson.course.id} attachments={lesson.attachments} />
+        <LessonAttachments courseId={lesson.course.id} attachments={lesson.attachments} />
       )}
 
       {showAssignment && lesson.assignmentPrompt && (
@@ -166,65 +158,6 @@ function LessonVideos({ videos }: { videos: Resource[] }) {
         )
       })}
     </div>
-  )
-}
-
-function Attachments({ courseId, attachments }: { courseId: string; attachments: Resource[] }) {
-  const t = useTranslations('lessonView')
-  const pwa = useTranslations('pwa')
-  const format = useFormatter()
-  // Offline (spec 008 US2 scenario 1), a file this device didn't keep can't open.
-  const isOnline = useOnline()
-  const kept = useKeptMedia(courseId)
-  const size = (bytes: number) =>
-    bytes < 1024
-      ? format.number(bytes, { style: 'unit', unit: 'byte', unitDisplay: 'short' })
-      : bytes < 1024 * 1024
-        ? format.number(bytes / 1024, {
-            style: 'unit',
-            unit: 'kilobyte',
-            unitDisplay: 'short',
-            maximumFractionDigits: 0,
-          })
-        : format.number(bytes / (1024 * 1024), {
-            style: 'unit',
-            unit: 'megabyte',
-            unitDisplay: 'short',
-            maximumFractionDigits: 1,
-          })
-
-  return (
-    <section aria-labelledby="attachments-heading" className="flex flex-col gap-3">
-      <h2 id="attachments-heading" className="font-semibold">
-        {t('attachments')}
-      </h2>
-      <ul className="overflow-hidden rounded-3xl border bg-card">
-        {attachments.map((resource) => (
-          <li key={resource.id} className="border-b last:border-b-0">
-            <a
-              href={resource.url}
-              target="_blank"
-              rel={resource.kind === 'link' ? 'noopener noreferrer nofollow' : 'noopener'}
-              className="flex min-h-14 items-center gap-3 px-4 py-3 outline-none hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
-            >
-              {resource.kind === 'link' ? (
-                <ExternalLink className="size-5 shrink-0 text-primary" aria-hidden />
-              ) : (
-                <FileText className="size-5 shrink-0 text-primary" aria-hidden />
-              )}
-              <span className="min-w-0 flex-1 truncate font-medium">{resource.name}</span>
-              <span className="shrink-0 text-sm text-muted-foreground">
-                {resource.kind === 'link'
-                  ? t('opensInNewTab')
-                  : !isOnline && !kept.has(resource.url)
-                    ? pwa('notOffline')
-                    : resource.sizeBytes !== null && size(resource.sizeBytes)}
-              </span>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </section>
   )
 }
 

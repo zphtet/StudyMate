@@ -49,7 +49,9 @@ const isDocument = (request: Request) =>
 // responses (signed URLs), and files navigations under "others".
 const runtimeCaching: RuntimeCaching[] = [
   {
-    matcher: ({ url, sameOrigin }) => sameOrigin && isMediaPath(url.pathname),
+    // A download is a one-off save, not a second copy of the file to keep.
+    matcher: ({ url, sameOrigin }) =>
+      sameOrigin && isMediaPath(url.pathname) && !url.searchParams.has('download'),
     method: 'GET',
     handler: new CacheFirst({
       cacheName: CACHE.media,

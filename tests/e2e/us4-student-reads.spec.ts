@@ -258,7 +258,7 @@ test('scenario 3: a lesson renders Japanese, Burmese, a table, an image, audio a
   ).toBe(true)
 
   // Attachments: the file (with its size) and the link.
-  await expect(page.getByRole('link', { name: /particles-chart\.pdf/ })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: /^particles-chart\.pdf/ })).toHaveAttribute(
     'href',
     pdf.url,
   )
@@ -271,6 +271,13 @@ test('scenario 3: a lesson renders Japanese, Burmese, a table, an image, audio a
   // The student can open the lesson's files (signed URL); the image itself loads.
   const file = await page.request.get(pdf.url, { maxRedirects: 0 })
   expect(file.status()).toBe(302)
+  // Download asks Storage for an attachment response under the file's own name.
+  await expect(page.getByRole('link', { name: 'Download particles-chart.pdf' })).toHaveAttribute(
+    'href',
+    `${pdf.url}?download=1`,
+  )
+  const download = await page.request.get(`${pdf.url}?download=1`, { maxRedirects: 0 })
+  expect(download.headers()['location']).toMatch(/[?&]download=particles-chart\.pdf/)
   await expect
     .poll(() =>
       body

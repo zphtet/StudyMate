@@ -14,6 +14,8 @@ export type Resource = {
   name: string
   url: string
   sizeBytes: number | null
+  /** Stored files only: a thumbnail for images, a player for audio, else none (files.ts filePreview). */
+  preview: 'image' | 'audio' | null
 }
 
 // ── Admin ───────────────────────────────────────────────────────────────────────────────────

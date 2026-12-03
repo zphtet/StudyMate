@@ -365,6 +365,7 @@ describe('resources', () => {
       name: 'chart (v2).pdf',
       url: `/api/lesson-files/${resource.id}/chart%20%28v2%29.pdf`,
       sizeBytes: 1234,
+      preview: null,
     })
     const link = await repo.addLessonResource(admin, lessonId, {
       kind: 'link',

@@ -4,7 +4,7 @@ import { fail } from '@/lib/action'
 import { NotFound } from '@/lib/http'
 import { prisma } from '@/lib/prisma'
 import { createServerClient } from '@/lib/supabase/server'
-import { lessonFileUrl } from './files'
+import { filePreview, lessonFileUrl } from './files'
 import { flatten, groupCourse, mergeOrder, numberLessons, renumber } from './order'
 import { isExpired } from './retention'
 import {
@@ -392,6 +392,7 @@ export const toResource = (r: ResourceRow): Resource => ({
   // lesson_resources_target_check: links and videos have a url, every other kind a stored file.
   url: r.url ?? lessonFileUrl(r.id, r.name),
   sizeBytes: r.sizeBytes === null ? null : Number(r.sizeBytes),
+  preview: r.storagePath ? filePreview(r.storagePath) : null,
 })
 
 /** The editor's data (contracts/route-handlers.md › GET /api/admin/lessons/[lessonId]). */
@@ -499,9 +500,9 @@ export async function removeLessonResource(adminId: string, resourceId: string) 
 export async function findLessonFile(resourceId: string) {
   const resource = await prisma.lessonResource.findUnique({
     where: { id: resourceId },
-    select: { lessonId: true, storagePath: true },
+    select: { lessonId: true, name: true, storagePath: true },
   })
   return resource?.storagePath
-    ? { lessonId: resource.lessonId, storagePath: resource.storagePath }
+    ? { lessonId: resource.lessonId, name: resource.name, storagePath: resource.storagePath }
     : null
 }
