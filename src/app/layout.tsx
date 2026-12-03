@@ -43,7 +43,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: langScript }} />
         <script dangerouslySetInnerHTML={{ __html: appearanceScript }} />
       </head>
-      <body className="min-h-full bg-background text-foreground">
+      {/* Browser extensions (e.g. ColorZilla's cz-shortcut-listen) add attributes to <body> before
+          React loads; this ignores those on <body> only, not in its children. */}
+      <body suppressHydrationWarning className="min-h-full bg-background text-foreground">
         <ThemeProvider
           attribute="class"
           defaultTheme="system"
